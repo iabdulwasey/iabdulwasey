@@ -258,7 +258,7 @@ believe:
 | 2024 | **Silver Stevie Award** — AI Product Excellence | International Business Awards |
 | 2024 | **4 USPTO Patents Filed** | U.S. Patent Office |
 | 2023 | **GMAT 770** (99.9th Percentile) | GMAC |
-| 2022-23 | **Distinguished Performance** (2x Consecutive) | HCL Software |
+| 2022-2025 | **Distinguished Performance** (2x Consecutive) | HCL Software |
 
 > *"I don't just manage products — I build them. From $100M ARR enterprise suites to $100K ARR bootstrapped ventures. The best products emerge when you understand both the business problem and the technology deeply enough to make hard tradeoffs."*
 

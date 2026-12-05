@@ -1302,7 +1302,7 @@ AWARDS = [
     ("2024", "Silver Stevie Award", "AI Product Excellence", "International Business Awards", "trophy", "silver"),
     ("2024", "4 USPTO Patents Filed", "", "U.S. Patent Office", "file-badge", "a3"),
     ("2023", "GMAT 770", "(99.9th Percentile)", "GMAC", "graduation-cap", "a2"),
-    ("2022-23", "Distinguished Performance", "(2x Consecutive)", "HCL Software", "star", "a1"),
+    ("2022-2025", "Distinguished Performance", "(2x Consecutive)", "HCL Software", "star", "a1"),
 ]
 
 
@@ -1320,11 +1320,11 @@ def awards(theme):
         parts = [(title, "sans6", 14.5, t["fg"])]
         if sub:
             parts.append(("   " + sub, "sans", 13.5, t["fg2"]))
-        body, _ = runs_str(s, 158, y + 30, parts)
+        body, _ = runs_str(s, 168, y + 30, parts)
         s.add(f'<g class="r"{delay(i * 0.06)}>' +
               s.text(28, y + 30, yr, "mono5", 12.5, t["fg2"], feat=TNUM) +
-              f'<circle cx="124" cy="{y + 25}" r="17" fill="{c}" fill-opacity=".12"/>' +
-              icon(s, ic, 115, y + 16, 18, c, sw=1.7) + body +
+              f'<circle cx="134" cy="{y + 25}" r="17" fill="{c}" fill-opacity=".12"/>' +
+              icon(s, ic, 125, y + 16, 18, c, sw=1.7) + body +
               s.text(W - 28, y + 30, org, "sans", 13, t["fg2"], anchor="end") + "</g>")
     return s
 
