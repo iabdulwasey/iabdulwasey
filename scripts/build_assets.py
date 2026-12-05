@@ -16,6 +16,7 @@ Vercel rather than from ./assets. This script exports what that function
 needs to api/_hero-template.json: the hero with a gap where its top-right
 status cluster goes, plus the pieces it assembles there on every request.
 """
+import base64
 import io
 import json
 import math
@@ -31,6 +32,8 @@ from fontTools.varLib import instancer
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT.parent / "assets"
 W = 840
+# Square head-and-shoulders crop, embedded in the hero (SVG images can't load URLs).
+AVATAR = base64.b64encode((ROOT / "avatar.jpg").read_bytes()).decode()
 
 
 # ── type ────────────────────────────────────────────────────────────────────
@@ -391,27 +394,27 @@ def hero_base(theme):
             "$100M+ ARR managed • 4 USPTO Patents • 100+ Releases. Group PM Director @ HCL Software • "
             "5 Ventures Built. Open to AI PM leadership roles.__VISITORS__")
     t = s.t
-    cx, cy = 688, 186
+    cx, cy, core = 688, 186, 46
     card(s, glows=[(730, 30, 430, "a1", 1.0), (520, 360, 320, "a3", 0.65)], grid=(cx, cy, 230))
 
     # signal strands: many inputs converge on one engine
     strands = []
     for i, y0 in enumerate([88, 118, 150, 186, 222, 256, 290]):
         ang = math.radians(-62 + i * 20.6)
-        ex, ey = cx + 31 * math.cos(ang), cy + 31 * math.sin(ang)
-        c2x, c2y = cx + 96 * math.cos(ang), cy + 96 * math.sin(ang)
+        ex, ey = cx + core * math.cos(ang), cy + core * math.sin(ang)
+        c2x, c2y = cx + 110 * math.cos(ang), cy + 110 * math.sin(ang)
         strands.append(f"M840 {y0} C800 {y0} {n(c2x)} {n(c2y)} {n(ex)} {n(ey)}")
     s.add(f'<g fill="none" stroke="{t["fg"]}" stroke-opacity="{t["strand"]}" stroke-width="1">' +
           "".join(f'<path d="{d}"/>' for d in strands) + "</g>")
 
     # rings
     s.add(f'<circle cx="{cx}" cy="{cy}" r="106" fill="none" stroke="{t["border"]}" stroke-opacity=".7"/>')
-    s.add(f'<circle class="spinr" cx="{cx}" cy="{cy}" r="80" fill="none" stroke="{t["fg3"]}" '
+    s.add(f'<circle class="spinr" cx="{cx}" cy="{cy}" r="82" fill="none" stroke="{t["fg3"]}" '
           f'stroke-opacity=".55" stroke-dasharray="1 5"/>')
-    s.add(f'<circle class="spin" cx="{cx}" cy="{cy}" r="54" fill="none" stroke="{t["fg2"]}" '
+    s.add(f'<circle class="spin" cx="{cx}" cy="{cy}" r="60" fill="none" stroke="{t["fg2"]}" '
           f'stroke-opacity=".45" stroke-dasharray="10 6 2 6"/>')
     orbit = "".join(
-        f'<circle cx="{n(cx + 80 * c)}" cy="{n(cy + 80 * d)}" r="3.6" fill="{t[k]}"/>'
+        f'<circle cx="{n(cx + 82 * c)}" cy="{n(cy + 82 * d)}" r="3.6" fill="{t[k]}"/>'
         for c, d, k in [(0.7071, -0.7071, "a1"), (0.7071, 0.7071, "a2"),
                         (-0.7071, 0.7071, "a3"), (-0.7071, -0.7071, "fg2")])
     s.add(f'<g class="spin" style="animation-duration:36s">{orbit}</g>')
@@ -422,17 +425,22 @@ def hero_base(theme):
     tx, ty, size = 78, 272.5, 14.5
     widest = max(sum(measure(p, "mono", size) for p, _ in line) for line in TICKER)
     bw = tx - 36 + widest + 34
-    exit_d = f"M{cx - 31} {cy} C{cx - 70} {cy} {cx - 86} 267 {n(36 + bw)} 267"
-    s.add(f'<path d="{exit_d}" fill="none" stroke="{s.brand(36 + bw, 0, cx - 31, 0)}" '
+    exit_d = f"M{cx - core} {cy} C{cx - 70} {cy} {cx - 86} 267 {n(36 + bw)} 267"
+    s.add(f'<path d="{exit_d}" fill="none" stroke="{s.brand(36 + bw, 0, cx - core, 0)}" '
           f'stroke-width="1.4" stroke-opacity=".8"/>')
     packet(s, exit_d, t["a2"], dur=2.6, delay=-0.4, width=3.4)
 
-    # engine core
-    s.add(f'<circle class="breathe" cx="{cx}" cy="{cy}" r="62" '
-          f'fill="{s.radial(cx, cy, 62, t["a1"], 0.42)}"/>')
-    s.add(f'<circle cx="{cx}" cy="{cy}" r="31" fill="{t["surface"]}" '
-          f'stroke="{s.brand(cx - 31, cy - 31, cx + 31, cy + 31)}" stroke-width="1.6"/>')
-    s.t_(cx, cy + 6.8, "AW", "sans6", 19, t["fg"], anchor="middle", ls=-0.3)
+    # engine core: the photo, ringed in the brand gradient
+    s.add(f'<circle class="breathe" cx="{cx}" cy="{cy}" r="80" '
+          f'fill="{s.radial(cx, cy, 80, t["a1"], 0.42)}"/>')
+    face = s.id("f")
+    s.defs.append(f'<clipPath id="{face}"><circle cx="{cx}" cy="{cy}" r="{core}"/></clipPath>')
+    s.add(f'<circle cx="{cx}" cy="{cy}" r="{core}" fill="{t["surface"]}"/>'
+          f'<image href="data:image/jpeg;base64,{AVATAR}" x="{cx - core}" y="{cy - core}" '
+          f'width="{2 * core}" height="{2 * core}" clip-path="url(#{face})" '
+          f'preserveAspectRatio="xMidYMid slice"/>'
+          f'<circle cx="{cx}" cy="{cy}" r="{core}" fill="none" '
+          f'stroke="{s.brand(cx - core, cy - core, cx + core, cy + core)}" stroke-width="2"/>')
 
     # top row
     s.runs(36, 47.5, [("PRODUCT LEADER", "mono5", 11, t["fg2"], 1.3),
