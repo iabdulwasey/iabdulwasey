@@ -1,0 +1,4 @@
+# Vercel only serves the live hero; everything else is the GitHub profile itself.
+/*
+!/api
+!/vercel.json

@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/hero-:theme.svg", "destination": "/api/hero?theme=:theme" }]
+}

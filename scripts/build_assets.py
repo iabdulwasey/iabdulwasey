@@ -11,14 +11,15 @@ overflow its box. Each card is written twice: <name>-dark.svg and
 
 To change a number or a line of copy, edit it in this file and re-run.
 
-The hero carries the live visitor count, so it is not built here: the views
-workflow runs `python scripts/build_assets.py --views <dir>` hourly and
-publishes hero-dark.svg / hero-light.svg to the `views` branch.
+The hero carries the live visitor count, so it is served by api/hero.js on
+Vercel rather than from ./assets. This script exports what that function
+needs to api/_hero-template.json: the hero with a gap where its top-right
+status cluster goes, plus the pieces it assembles there on every request.
 """
 import io
+import json
 import math
 import re
-import urllib.request
 from html import escape
 from pathlib import Path
 
@@ -382,12 +383,13 @@ TICKER = [
 ]
 
 
-def hero(theme, visitors):
+def hero_base(theme):
+    """The hero minus its status cluster, which api/hero.js fills in live."""
     s = Svg(theme, W, 336,
             "Abdul Wasey. Product Leader | AI Inventor | Entrepreneur. Group Manager (Associate "
             "Director) & AI R&D Lead at HCL Software, 9+ years in enterprise tech across 4 continents. "
             "$100M+ ARR managed • 4 USPTO Patents • 100+ Releases. Group PM Director @ HCL Software • "
-            f"5 Ventures Built. Open to AI PM leadership roles. {visitors:,} visitors.")
+            "5 Ventures Built. Open to AI PM leadership roles.__VISITORS__")
     t = s.t
     cx, cy = 688, 186
     card(s, glows=[(730, 30, 430, "a1", 1.0), (520, 360, 320, "a3", 0.65)], grid=(cx, cy, 230))
@@ -438,17 +440,7 @@ def hero(theme, visitors):
                       ("AI INVENTOR", "mono5", 11, t["fg2"], 1.3),
                       ("  |  ", "mono5", 11, t["fg3"], 1.3),
                       ("ENTREPRENEUR", "mono5", 11, t["fg2"], 1.3)])
-    num = f"{visitors:,}"
-    nw = measure(num, "sans6", 12, feat=TNUM)
-    vw = 30 + nw + 4 + measure("visitors", "sans", 12) + 12
-    vx = 804 - vw
-    pill(s, vx - 8, 30, "Open to AI PM leadership roles", "sans5", 12, h=26,
-         dot=t["green"], ping=True, anchor="end")
-    s.add(f'<rect x="{n(vx)}" y="30" width="{n(vw)}" height="26" rx="13" '
-          f'fill="{t["surface"]}" stroke="{t["border"]}"/>')
-    s.add(icon(s, "eye", vx + 10, 36, 14, t["a1"], sw=1.6))
-    s.t_(vx + 30, 47.3, num, "sans6", 12, t["fg"], feat=TNUM)
-    s.t_(vx + 34 + nw, 47.3, "visitors", "sans", 12, t["fg2"])
+    s.add("<!--CLUSTER-->")  # status pill + live visitors pill, placed by api/hero.js
     s.add(f'<line x1="36" y1="72.5" x2="804" y2="72.5" stroke="{t["hair"]}"/>')
     sw = s.lin(36, 0, 176, 0, [(0, t["a2"], 0), (0.5, t["a2"], 1), (1, t["a3"], 0)])
     s.add(f'<g class="sweep" style="--d:628px"><rect x="36" y="72" width="140" height="1.2" fill="{sw}"/></g>')
@@ -1436,23 +1428,43 @@ def footer(theme):
     return s
 
 
-# ── visitor counter ─────────────────────────────────────────────────────────
-# komarev counts a view only when GitHub's image proxy fetches the invisible
-# pixel in the README, so reading the count here never inflates it.
+# ── live hero template ──────────────────────────────────────────────────────
+# api/hero.js lays out the status cluster exactly as below, right-aligned at
+# x=804: [● Open to AI PM leadership roles] 8px [(eye) 1,376 visitors].
 
-VIEWS_URL = "https://komarev.com/ghpvc/?username=iabdulwasey&base=1100"
-
-
-
-def refresh_views(out):
-    req = urllib.request.Request(VIEWS_URL, headers={"User-Agent": "iabdulwasey-profile-builder"})
-    badge = urllib.request.urlopen(req, timeout=30).read().decode()
-    count = int(re.search(r">([\d,]+)<", badge).group(1).replace(",", ""))
-    out.mkdir(parents=True, exist_ok=True)
+def export_hero_template():
+    out = {}
+    sans6 = F["sans6"]
     for theme in THEMES:
-        (out / f"hero-{theme}.svg").write_text(hero(theme, count).render())
-    print(f"hero rendered with {count:,} visitors → {out}")
-
+        s = hero_base(theme)
+        t = s.t
+        mark = len(s.body)
+        status_w = pill(s, 0, 30, "Open to AI PM leadership roles", "sans5", 12, h=26,
+                        dot=t["green"], ping=True)
+        status = "".join(s.body[mark:])
+        del s.body[mark:]
+        digits = {}
+        for ch in "0123456789,":
+            (gid, adv, _, _), = sans6.shape(ch, TNUM)
+            key = f"{sans6.key}{gid}"
+            s.glyphs[key] = sans6.outline(gid)
+            digits[ch] = [key, adv]
+        label = s.text(0, 0, "visitors", "sans", 12, t["fg2"])  # registers its glyphs before render
+        out[theme] = {
+            "svg": s.render(),
+            "status": status,
+            "statusW": round(status_w, 2),
+            "eye": icon(s, "eye", 0, 0, 14, t["a1"], sw=1.6),
+            "label": label,
+            "labelW": round(measure("visitors", "sans", 12), 2),
+            "digits": digits,
+            "scale": 12 / sans6.upm,
+            "fg": t["fg"], "surface": t["surface"], "border": t["border"],
+        }
+    path = ROOT.parent / "api" / "_hero-template.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(out, separators=(",", ":")))
+    print(f"exported hero template → {path}")
 
 # ── plain-text twin ─────────────────────────────────────────────────────────
 # Everything drawn above, as text, written between the PLAIN markers in the
@@ -1530,12 +1542,10 @@ def main(only=()):
         for theme in THEMES:
             (OUT / f"{name}-{theme}.svg").write_text(fn(theme).render())
     print(f"built {len(CARDS) if not only else 'selected'} cards → {OUT}")
+    export_hero_template()
     sync_readme()
 
 
 if __name__ == "__main__":
     import sys
-    if sys.argv[1:2] == ["--views"]:
-        refresh_views(Path(sys.argv[2]))
-    else:
-        main(sys.argv[1:])
+    main(sys.argv[1:])
