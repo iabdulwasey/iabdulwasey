@@ -12,7 +12,7 @@
 
 const TEMPLATE = require("./_hero-template.json");
 
-const KOMAREV = "https://komarev.com/ghpvc/?username=iabdulwasey&base=1100";
+const KOMAREV = "https://komarev.com/ghpvc/?username=iabdulwasey&base=1099";
 const RIGHT_EDGE = 804;
 
 const r = (v) => Math.round(v * 100) / 100;
