@@ -145,7 +145,7 @@ A full-stack observability platform I'm designing that sits at the convergence o
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/footer-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/footer-light.svg"><img src="assets/footer-light.svg" width="100%" alt=""></picture>
 
-<p align="center"><img src="https://komarev.com/ghpvc/?username=iabdulwasey&color=8B5CF6&style=flat-square&label=Visitors" alt="Visitors"></p>
+<p align="center"><img src="https://komarev.com/ghpvc/?username=iabdulwasey&color=8B5CF6&style=flat-square&label=Visitors&base=1100" alt="Visitors"></p>
 
 <details>
 <summary>Read this profile as plain text</summary>
