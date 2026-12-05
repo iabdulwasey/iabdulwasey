@@ -370,7 +370,7 @@ def runs_str(s, x, y, parts):
 
 TICKER = [
     [("$100M+", "fg"), (" ARR managed", "fg2"), (" • ", "a1"), ("4", "fg"),
-     (" USPTO Patents", "fg2"), (" • ", "a1"), ("50+", "fg"), (" Releases", "fg2")],
+     (" USPTO Patents", "fg2"), (" • ", "a1"), ("100+", "fg"), (" Releases", "fg2")],
     [("Group PM Director", "fg"), (" @ ", "fg2"), ("HCL Software", "fg"), (" • ", "a1"),
      ("5", "fg"), (" Ventures Built", "fg2")],
 ]
@@ -381,7 +381,7 @@ def hero(theme):
     s = Svg(theme, W, 336,
             "Abdul Wasey. Product Leader | AI Inventor | Entrepreneur. Group Manager (Associate "
             "Director) & AI R&D Lead at HCL Software, 9+ years in enterprise tech across 4 continents. "
-            "$100M+ ARR managed • 4 USPTO Patents • 50+ Releases. Group PM Director @ HCL Software • "
+            "$100M+ ARR managed • 4 USPTO Patents • 100+ Releases. Group PM Director @ HCL Software • "
             "5 Ventures Built. Open to AI PM leadership roles.")
     t = s.t
     cx, cy = 688, 186
@@ -412,8 +412,11 @@ def hero(theme):
     # packets along the strands, then out along the exit line to the ticker
     for i, d in enumerate(strands):
         packet(s, d, t[("a1", "a2", "a3")[i % 3]], dur=3.4 + (i % 4) * 0.45, delay=-i * 0.7, width=3)
-    exit_d = f"M{cx - 31} {cy} C{cx - 70} {cy} {cx - 86} 267 {cx - 132} 267"
-    s.add(f'<path d="{exit_d}" fill="none" stroke="{s.brand(cx - 132, 0, cx - 31, 0)}" '
+    tx, ty, size = 78, 272.5, 14.5
+    widest = max(sum(measure(p, "mono", size) for p, _ in line) for line in TICKER)
+    bw = tx - 36 + widest + 34
+    exit_d = f"M{cx - 31} {cy} C{cx - 70} {cy} {cx - 86} 267 {n(36 + bw)} 267"
+    s.add(f'<path d="{exit_d}" fill="none" stroke="{s.brand(36 + bw, 0, cx - 31, 0)}" '
           f'stroke-width="1.4" stroke-opacity=".8"/>')
     packet(s, exit_d, t["a2"], dur=2.6, delay=-0.4, width=3.4)
 
@@ -447,9 +450,6 @@ def hero(theme):
                                 ("4 continents", "sans", 15, t["fg2"])])[0] + "</g>")
 
     # command bar with the rotating headline
-    tx, ty, size = 78, 272.5, 14.5
-    widest = max(sum(measure(p, "mono", size) for p, _ in line) for line in TICKER)
-    bw = tx - 36 + widest + 34
     s.add(f'<g class="r" style="animation-delay:.24s"><rect x="36" y="244" width="{n(bw)}" height="46" '
           f'rx="12" fill="{t["surface"]}" stroke="{t["border"]}"/>' +
           s.text(55, 273, "›", "mono5", 19, t["a1"]) + "</g>")
@@ -505,7 +505,7 @@ SECTIONS = [
     ("toolkit", "06", "AI product toolkit", "5 disciplines"),
     ("career", "07", "Career progression", "2016 — now"),
     ("products", "08", "Enterprise products I've led", "7 products"),
-    ("awards", "09", "Awards & recognition", "2020 — 2025"),
+    ("awards", "09", "Awards & recognition", "2022 — 2025"),
     ("activity", "10", "GitHub activity", "live"),
 ]
 
@@ -628,9 +628,9 @@ def care(theme):
 IMPACT = [
     ("$100M+", "ARR Managed", "AI/ML & Data Suite", "bars"),
     ("$75M+", "Leakage Prevented", "F500 US Bank (550% ROI)", "shield"),
-    ("50+", "Releases Shipped", "6 Platforms Launched", "grid"),
+    ("100+", "Releases Shipped", "6 Platforms Launched", "grid"),
     ("4", "USPTO Patents", "AI Engines Invented", "docs"),
-    ("770", "GMAT Score", "99th Percentile", "gauge"),
+    ("770", "GMAT Score", "99.9th Percentile", "gauge"),
     ("7,000+", "Children Educated", "Sir Syed Society", "people"),
 ]
 
@@ -648,11 +648,11 @@ def mini_viz(s, kind, x, y, c):
         return icon(s, "shield-check", x - 34, y - 36, 32, c, sw=1.6)
     if kind == "grid":
         out = []
-        for i in range(50):
+        for i in range(100):
             cx, cy = i % 10, i // 10
-            out.append(f'<rect class="fade"{delay(0.2 + cx * 0.06)} x="{n(x - 46 + cx * 4.7)}" '
-                       f'y="{n(y - 24 + cy * 4.7)}" width="3.4" height="3.4" rx=".8" fill="{c}" '
-                       f'opacity="{0.4 + (cx + cy) * 0.045:.2f}"/>')
+            out.append(f'<rect class="fade"{delay(0.2 + cx * 0.06)} x="{n(x - 40 + cx * 4)}" '
+                       f'y="{n(y - 38 + cy * 4)}" width="3" height="3" rx=".6" fill="{c}" '
+                       f'opacity="{0.35 + (cx + cy) * 0.035:.2f}"/>')
         return "".join(out)
     if kind == "docs":
         out = []
@@ -664,12 +664,13 @@ def mini_viz(s, kind, x, y, c):
                        f'stroke-width="1" stroke-linecap="round"/></g>')
         return "".join(out)
     if kind == "gauge":
-        cx, cy, r = x - 22, y - 6, 20
+        cx, cy, r, pct = x - 22, y - 6, 20, 99.9
         arc = f"M{cx - r} {cy} A{r} {r} 0 0 1 {cx + r} {cy}"
+        end = math.radians(180 - pct * 1.8)
         return (f'<path d="{arc}" fill="none" stroke="{t["hair"]}" stroke-width="4" stroke-linecap="round"/>'
                 f'<path class="draw" d="{arc}" pathLength="100" fill="none" stroke="{c}" stroke-width="4" '
-                f'stroke-linecap="round" stroke-dasharray="99 100"/>'
-                f'<circle cx="{n(cx + r * 0.9995)}" cy="{n(cy - r * 0.031)}" r="2.2" fill="{t["fg"]}"/>')
+                f'stroke-linecap="round" stroke-dasharray="{pct} 100"/>'
+                f'<circle cx="{n(cx + r * math.cos(end))}" cy="{n(cy - r * math.sin(end))}" r="2.2" fill="{t["fg"]}"/>')
     if kind == "people":
         out = []
         for i in range(21):
@@ -1300,8 +1301,8 @@ AWARDS = [
     ("2024", "AI Innovation Award", "Process Mining & Regulatory AI", "HCL Software", "sparkles", "a2"),
     ("2024", "Silver Stevie Award", "AI Product Excellence", "International Business Awards", "trophy", "silver"),
     ("2024", "4 USPTO Patents Filed", "", "U.S. Patent Office", "file-badge", "a3"),
+    ("2023", "GMAT 770", "(99.9th Percentile)", "GMAC", "graduation-cap", "a2"),
     ("2022-23", "Distinguished Performance", "(2x Consecutive)", "HCL Software", "star", "a1"),
-    ("2020", "GMAT 770", "(99th Percentile)", "GMAC", "graduation-cap", "a2"),
 ]
 
 
