@@ -10,10 +10,15 @@ overflow its box. Each card is written twice: <name>-dark.svg and
     python scripts/build_assets.py
 
 To change a number or a line of copy, edit it in this file and re-run.
+
+The hero carries the live visitor count, so it is not built here: the views
+workflow runs `python scripts/build_assets.py --views <dir>` hourly and
+publishes hero-dark.svg / hero-light.svg to the `views` branch.
 """
 import io
 import math
 import re
+import urllib.request
 from html import escape
 from pathlib import Path
 
@@ -258,14 +263,15 @@ class Svg:
 
 # ── primitives ──────────────────────────────────────────────────────────────
 
-def card(s, glows=(), grid=None, r=16):
+def card(s, glows=(), grid=None, r=16, w=None):
     """Card surface with optional radial glows and a fading dot grid."""
     t = s.t
+    cw = w or s.w
     bg = s.lin(0, 0, 0, s.h, [(0, t["card0"], 1), (1, t["card1"], 1)])
     clip = s.id("c")
-    s.defs.append(f'<clipPath id="{clip}"><rect x="1" y="1" width="{s.w - 2}" '
+    s.defs.append(f'<clipPath id="{clip}"><rect x="1" y="1" width="{cw - 2}" '
                   f'height="{s.h - 2}" rx="{r - 1}"/></clipPath>')
-    s.add(f'<rect x=".5" y=".5" width="{s.w - 1}" height="{s.h - 1}" rx="{r}" fill="{bg}"/>')
+    s.add(f'<rect x=".5" y=".5" width="{cw - 1}" height="{s.h - 1}" rx="{r}" fill="{bg}"/>')
     inner = []
     for cx, cy, rad, key, k in glows:
         inner.append(f'<rect width="{s.w}" height="{s.h}" '
@@ -280,7 +286,7 @@ def card(s, glows=(), grid=None, r=16):
         inner.append(f'<rect width="{s.w}" height="{s.h}" fill="url(#{pat})" mask="url(#{mask})"/>')
     if inner:
         s.add(f'<g clip-path="url(#{clip})">{"".join(inner)}</g>')
-    s.add(f'<rect x=".5" y=".5" width="{s.w - 1}" height="{s.h - 1}" rx="{r}" '
+    s.add(f'<rect x=".5" y=".5" width="{cw - 1}" height="{s.h - 1}" rx="{r}" '
           f'fill="none" stroke="{t["border"]}"/>')
     return clip
 
@@ -376,13 +382,12 @@ TICKER = [
 ]
 
 
-@cardfn("hero")
-def hero(theme):
+def hero(theme, visitors):
     s = Svg(theme, W, 336,
             "Abdul Wasey. Product Leader | AI Inventor | Entrepreneur. Group Manager (Associate "
             "Director) & AI R&D Lead at HCL Software, 9+ years in enterprise tech across 4 continents. "
             "$100M+ ARR managed • 4 USPTO Patents • 100+ Releases. Group PM Director @ HCL Software • "
-            "5 Ventures Built. Open to AI PM leadership roles.")
+            f"5 Ventures Built. Open to AI PM leadership roles. {visitors:,} visitors.")
     t = s.t
     cx, cy = 688, 186
     card(s, glows=[(730, 30, 430, "a1", 1.0), (520, 360, 320, "a3", 0.65)], grid=(cx, cy, 230))
@@ -433,8 +438,17 @@ def hero(theme):
                       ("AI INVENTOR", "mono5", 11, t["fg2"], 1.3),
                       ("  |  ", "mono5", 11, t["fg3"], 1.3),
                       ("ENTREPRENEUR", "mono5", 11, t["fg2"], 1.3)])
-    pill(s, 804, 30, "Open to AI PM leadership roles", "sans5", 12, h=26,
+    num = f"{visitors:,}"
+    nw = measure(num, "sans6", 12, feat=TNUM)
+    vw = 30 + nw + 4 + measure("visitors", "sans", 12) + 12
+    vx = 804 - vw
+    pill(s, vx - 8, 30, "Open to AI PM leadership roles", "sans5", 12, h=26,
          dot=t["green"], ping=True, anchor="end")
+    s.add(f'<rect x="{n(vx)}" y="30" width="{n(vw)}" height="26" rx="13" '
+          f'fill="{t["surface"]}" stroke="{t["border"]}"/>')
+    s.add(icon(s, "eye", vx + 10, 36, 14, t["a1"], sw=1.6))
+    s.t_(vx + 30, 47.3, num, "sans6", 12, t["fg"], feat=TNUM)
+    s.t_(vx + 34 + nw, 47.3, "visitors", "sans", 12, t["fg2"])
     s.add(f'<line x1="36" y1="72.5" x2="804" y2="72.5" stroke="{t["hair"]}"/>')
     sw = s.lin(36, 0, 176, 0, [(0, t["a2"], 0), (0.5, t["a2"], 1), (1, t["a3"], 0)])
     s.add(f'<g class="sweep" style="--d:628px"><rect x="36" y="72" width="140" height="1.2" fill="{sw}"/></g>')
@@ -472,13 +486,19 @@ CONTACTS = {
 }
 
 
-def contact_card(key):
+# Three-up rows carry their 8px gutter inside the first two images, so the
+# README can place them with no whitespace at 33.65% / 33.65% / 32.69%: the row
+# then spans exactly the hero's width at every screen size and never wraps.
+ROW_GUTTER = 8
+
+
+def contact_card(key, gutter):
     label, handle, (ic, is_brand), (c_light, c_dark) = CONTACTS[key]
 
     def build(theme):
-        s = Svg(theme, 272, 76, f"{label}: {handle}")
+        s = Svg(theme, 272 + gutter, 76, f"{label}: {handle}")
         t = s.t
-        card(s, r=14)
+        card(s, r=14, w=272)
         color = c_dark if theme == "dark" else c_light
         color = t.get(color, color)
         s.add(f'<rect x="16" y="16" width="44" height="44" rx="11" fill="{t["surface"]}" stroke="{t["border"]}"/>')
@@ -490,8 +510,8 @@ def contact_card(key):
     return build
 
 
-for _k in CONTACTS:
-    CARDS[f"contact-{_k}"] = contact_card(_k)
+for _i, _k in enumerate(CONTACTS):
+    CARDS[f"contact-{_k}"] = contact_card(_k, ROW_GUTTER if _i < 2 else 0)
 
 
 # ── section headers ─────────────────────────────────────────────────────────
@@ -1370,11 +1390,11 @@ CTAS = {
 }
 
 
-def cta_button(key):
+def cta_button(key, gutter):
     label, ic, is_brand, primary = CTAS[key]
 
     def build(theme):
-        s = Svg(theme, 272, 56, label)
+        s = Svg(theme, 272 + gutter, 56, label)
         t = s.t
         if primary:
             s.add(f'<rect x=".5" y=".5" width="271" height="55" rx="14" fill="{s.brand(0, 0, 272, 56)}"/>')
@@ -1382,7 +1402,7 @@ def cta_button(key):
             fg = t["onbrand"]
             col = fg
         else:
-            card(s, r=14)
+            card(s, r=14, w=272)
             fg = t["fg"]
             col = ("#0a66c2" if theme == "light" else "#4c9be8") if ic == "linkedin" else t["fg"]
         tw = measure(label, "sans6", 15)
@@ -1393,8 +1413,8 @@ def cta_button(key):
     return build
 
 
-for _k in CTAS:
-    CARDS[f"cta-{_k}"] = cta_button(_k)
+for _i, _k in enumerate(CTAS):
+    CARDS[f"cta-{_k}"] = cta_button(_k, ROW_GUTTER if _i < 2 else 0)
 
 
 @cardfn("footer")
@@ -1414,6 +1434,24 @@ def footer(theme):
           f'<circle cx="{W / 2}" cy="48" r="4" fill="{t["card1"]}" stroke="{s.brand(W / 2 - 4, 0, W / 2 + 4, 0)}" '
           f'stroke-width="1.6"/>')
     return s
+
+
+# ── visitor counter ─────────────────────────────────────────────────────────
+# komarev counts a view only when GitHub's image proxy fetches the invisible
+# pixel in the README, so reading the count here never inflates it.
+
+VIEWS_URL = "https://komarev.com/ghpvc/?username=iabdulwasey&base=1100"
+
+
+
+def refresh_views(out):
+    req = urllib.request.Request(VIEWS_URL, headers={"User-Agent": "iabdulwasey-profile-builder"})
+    badge = urllib.request.urlopen(req, timeout=30).read().decode()
+    count = int(re.search(r">([\d,]+)<", badge).group(1).replace(",", ""))
+    out.mkdir(parents=True, exist_ok=True)
+    for theme in THEMES:
+        (out / f"hero-{theme}.svg").write_text(hero(theme, count).render())
+    print(f"hero rendered with {count:,} visitors → {out}")
 
 
 # ── plain-text twin ─────────────────────────────────────────────────────────
@@ -1497,4 +1535,7 @@ def main(only=()):
 
 if __name__ == "__main__":
     import sys
-    main(sys.argv[1:])
+    if sys.argv[1:2] == ["--views"]:
+        refresh_views(Path(sys.argv[2]))
+    else:
+        main(sys.argv[1:])
