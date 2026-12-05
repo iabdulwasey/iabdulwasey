@@ -17,7 +17,7 @@ const TEMPLATE = require("./_hero-template.json");
 const KEY = "hero:visitors";
 // Displayed total when the count moved from komarev to Redis; used once, to
 // create the key.
-const SEED = 1402;
+const SEED = 1406;
 const KOMAREV = "https://komarev.com/ghpvc/?username=iabdulwasey&base=1099";
 const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
