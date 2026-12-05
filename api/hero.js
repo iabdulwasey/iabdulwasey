@@ -17,16 +17,21 @@ const RIGHT_EDGE = 804;
 
 const r = (v) => Math.round(v * 100) / 100;
 
+// Returns { count, note }; note says how the lookup went and is sent back in
+// the x-visitor-count header, since function logs aren't visible from GitHub.
 async function visitorCount(userAgent) {
+  const started = Date.now();
   try {
     const res = await fetch(KOMAREV, {
       headers: { "user-agent": userAgent || "iabdulwasey-hero" },
       signal: AbortSignal.timeout(2500),
     });
     const match = (await res.text()).match(/>([\d,]+)</);
-    return match ? Number(match[1].replace(/,/g, "")) : null;
-  } catch {
-    return null;
+    const ms = Date.now() - started;
+    if (!match) return { count: null, note: `komarev ${res.status}, no count, ${ms}ms` };
+    return { count: Number(match[1].replace(/,/g, "")), note: `komarev ${res.status}, ${ms}ms` };
+  } catch (err) {
+    return { count: null, note: `${err.name} after ${Date.now() - started}ms` };
   }
 }
 
@@ -60,7 +65,8 @@ function render(t, count) {
 
 module.exports = async (req, res) => {
   const theme = req.query.theme === "light" ? "light" : "dark";
-  const count = await visitorCount(req.headers["user-agent"]);
+  const { count, note } = await visitorCount(req.headers["user-agent"]);
+  res.setHeader("x-visitor-count", note);
   res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
   res.setHeader("Cache-Control", "max-age=0, no-cache, no-store, must-revalidate");
   res.status(200).send(render(TEMPLATE[theme], count));
